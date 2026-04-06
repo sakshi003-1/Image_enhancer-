@@ -1,0 +1,92 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# AI Image Enhancer — Docker Compose
+#
+# Services:
+#   db       — PostgreSQL 16
+#   backend  — FastAPI + AI models
+#   frontend — Nginx static server + API reverse-proxy
+#
+# Usage:
+#   docker compose up --build          # first run
+#   docker compose up -d               # background
+#   docker compose down -v             # stop and remove volumes
+# ─────────────────────────────────────────────────────────────────────────────
+version: "3.9"
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: pixelforge_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB:       ${POSTGRES_DB:-image_enhancer}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"       # expose for local dev (remove in production)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI Backend ─────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pixelforge_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL:      postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-image_enhancer}
+      SECRET_KEY:        ${SECRET_KEY:-change-me-in-production}
+      DEBUG:             ${DEBUG:-false}
+      UPLOAD_DIR:        /app/uploads
+      PROCESSED_DIR:     /app/processed
+      MAX_FILE_SIZE_MB:  10
+      USE_GPU:           ${USE_GPU:-false}
+      SR_SCALE:          2
+      DENOISE_STRENGTH:  10
+      CLAHE_CLIP_LIMIT:  2.0
+      ALLOWED_ORIGINS:   '["http://localhost", "http://localhost:80"]'
+    volumes:
+      - image_uploads:/app/uploads
+      - image_processed:/app/processed
+    ports:
+      - "8000:8000"       # expose directly for dev/API testing
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── Nginx Frontend ──────────────────────────────────────────────────────────
+  frontend:
+    image: nginx:1.25-alpine
+    container_name: pixelforge_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+# ── Named Volumes ──────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  image_uploads:
+  image_processed:

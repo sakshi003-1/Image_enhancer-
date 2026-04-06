@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PixelForge — AI Image Enhancer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ── Noise texture overlay ── -->
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- ── Header ── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">PixelForge</span>
+      </a>
+      <nav class="header-nav">
+        <span class="nav-badge">AI-Powered</span>
+        <a href="#how-it-works" class="nav-link">How it works</a>
+        <a href="http://localhost:8000/docs" target="_blank" class="nav-link nav-link--api">API Docs ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ── Hero ── -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-eyebrow">Computer Vision · Deep Learning · Real-time</div>
+      <h1 class="hero-title">
+        Transform<br />
+        <em>any image</em><br />
+        with AI
+      </h1>
+      <p class="hero-subtitle">
+        Noise reduction, super-resolution, and colour correction—
+        all in one pipeline, processed in seconds.
+      </p>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-grid">
+        <div class="hg-cell hg-cell--1"></div>
+        <div class="hg-cell hg-cell--2"></div>
+        <div class="hg-cell hg-cell--3"></div>
+        <div class="hg-cell hg-cell--4"></div>
+        <div class="hg-cell hg-cell--5"></div>
+        <div class="hg-cell hg-cell--6"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Main App ── -->
+  <main class="app-container" id="app">
+
+    <!-- Step 1: Upload -->
+    <section class="step-card" id="step-upload" data-step="1">
+      <div class="step-header">
+        <span class="step-number">01</span>
+        <h2 class="step-title">Upload Image</h2>
+        <p class="step-desc">JPG or PNG, up to 10 MB</p>
+      </div>
+
+      <div class="upload-zone" id="uploadZone" role="button" tabindex="0"
+           aria-label="Drop zone for image upload">
+        <div class="upload-zone__inner">
+          <div class="upload-icon">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M24 8L24 32M24 8L16 16M24 8L32 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M8 36H40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="upload-primary">Drop your image here</p>
+          <p class="upload-secondary">or <label for="fileInput" class="upload-browse">browse files</label></p>
+          <p class="upload-hint">JPG · PNG · WebP · Max 10 MB</p>
+        </div>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp"
+               class="upload-input" aria-hidden="true" />
+      </div>
+
+      <!-- Preview (shown after file selected) -->
+      <div class="preview-container hidden" id="previewContainer">
+        <div class="preview-image-wrap">
+          <img id="previewImage" src="" alt="Preview of selected image" class="preview-image" />
+          <button class="preview-remove" id="removeFile" aria-label="Remove selected file">✕</button>
+        </div>
+        <div class="preview-meta" id="previewMeta"></div>
+      </div>
+    </section>
+
+    <!-- Step 2: Enhancement Options -->
+    <section class="step-card" id="step-options" data-step="2">
+      <div class="step-header">
+        <span class="step-number">02</span>
+        <h2 class="step-title">Choose Enhancements</h2>
+        <p class="step-desc">Select the AI effects to apply</p>
+      </div>
+
+      <div class="enhancement-grid">
+        <label class="enhancement-card" for="opt-denoise">
+          <input type="checkbox" id="opt-denoise" name="denoise" checked />
+          <div class="enhancement-card__inner">
+            <div class="enhancement-icon">◈</div>
+            <div class="enhancement-info">
+              <strong>Noise Reduction</strong>
+              <span>Remove grain and artefacts with DnCNN neural denoising</span>
+            </div>
+            <div class="enhancement-check" aria-hidden="true">✓</div>
+          </div>
+        </label>
+
+        <label class="enhancement-card" for="opt-sr">
+          <input type="checkbox" id="opt-sr" name="super_resolution" checked />
+          <div class="enhancement-card__inner">
+            <div class="enhancement-icon">⊞</div>
+            <div class="enhancement-info">
+              <strong>Super Resolution</strong>
+              <span>2× upscaling via ESRGAN residual dense network</span>
+            </div>
+            <div class="enhancement-check" aria-hidden="true">✓</div>
+          </div>
+        </label>
+
+        <label class="enhancement-card" for="opt-color">
+          <input type="checkbox" id="opt-color" name="color_enhance" checked />
+          <div class="enhancement-card__inner">
+            <div class="enhancement-icon">◑</div>
+            <div class="enhancement-info">
+              <strong>Colour Enhancement</strong>
+              <span>White balance, CLAHE contrast, adaptive gamma correction</span>
+            </div>
+            <div class="enhancement-check" aria-hidden="true">✓</div>
+          </div>
+        </label>
+      </div>
+
+      <button class="btn-enhance" id="btnEnhance" disabled>
+        <span class="btn-label">Enhance Image</span>
+        <span class="btn-arrow">→</span>
+      </button>
+    </section>
+
+    <!-- Step 3: Progress -->
+    <section class="step-card step-card--progress hidden" id="step-progress" data-step="3">
+      <div class="progress-inner">
+        <div class="progress-spinner" aria-label="Processing…">
+          <svg viewBox="0 0 50 50" class="spinner-svg">
+            <circle cx="25" cy="25" r="20" fill="none" stroke="currentColor"
+                    stroke-width="3" stroke-dasharray="100 28" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2 class="progress-title">Enhancing your image…</h2>
+        <p class="progress-status" id="progressStatus">Uploading image…</p>
+        <div class="progress-steps">
+          <div class="ps-step ps-step--active" id="ps-upload">
+            <span class="ps-dot"></span><span>Upload</span>
+          </div>
+          <div class="ps-divider"></div>
+          <div class="ps-step" id="ps-denoise">
+            <span class="ps-dot"></span><span>Denoise</span>
+          </div>
+          <div class="ps-divider"></div>
+          <div class="ps-step" id="ps-sr">
+            <span class="ps-dot"></span><span>Super-res</span>
+          </div>
+          <div class="ps-divider"></div>
+          <div class="ps-step" id="ps-color">
+            <span class="ps-dot"></span><span>Colour</span>
+          </div>
+          <div class="ps-divider"></div>
+          <div class="ps-step" id="ps-done">
+            <span class="ps-dot"></span><span>Done</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: Results -->
+    <section class="step-card step-card--results hidden" id="step-results" data-step="4">
+      <div class="step-header">
+        <span class="step-number">04</span>
+        <h2 class="step-title">Before vs After</h2>
+        <p class="step-desc">Drag the slider to compare</p>
+      </div>
+
+      <!-- Comparison Slider -->
+      <div class="comparison-container" id="comparisonContainer">
+        <div class="comparison-wrapper" id="comparisonWrapper">
+          <!-- Before image -->
+          <div class="comp-before" id="compBefore">
+            <img id="imgBefore" src="" alt="Original image" />
+            <div class="comp-label comp-label--before">Before</div>
+          </div>
+          <!-- After image (clipped) -->
+          <div class="comp-after" id="compAfter">
+            <img id="imgAfter" src="" alt="Enhanced image" />
+            <div class="comp-label comp-label--after">After</div>
+          </div>
+          <!-- Slider handle -->
+          <div class="comp-slider" id="compSlider" role="slider"
+               aria-label="Comparison slider" aria-valuenow="50"
+               aria-valuemin="0" aria-valuemax="100" tabindex="0">
+            <div class="comp-slider__line"></div>
+            <div class="comp-slider__handle">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M8 12H16M8 12L5 9M8 12L5 15M16 12L19 9M16 12L19 15"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metrics-row" id="metricsRow"></div>
+
+      <!-- Actions -->
+      <div class="result-actions">
+        <a id="downloadBtn" href="#" download class="btn-download">
+          <span>Download Enhanced</span>
+          <svg viewBox="0 0 20 20" fill="currentColor" width="18">
+            <path d="M10 2a1 1 0 011 1v9.586l2.293-2.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L9 12.586V3a1 1 0 011-1z"/>
+            <path d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"/>
+          </svg>
+        </a>
+        <button class="btn-new" id="btnNew">Enhance another image</button>
+      </div>
+    </section>
+
+    <!-- Error toast -->
+    <div class="error-toast hidden" id="errorToast" role="alert">
+      <span class="error-toast__icon">⚠</span>
+      <span class="error-toast__msg" id="errorMsg"></span>
+      <button class="error-toast__close" id="errorClose" aria-label="Dismiss">✕</button>
+    </div>
+
+  </main>
+
+  <!-- ── How It Works ── -->
+  <section class="how-it-works" id="how-it-works">
+    <div class="hiw-inner">
+      <h2 class="hiw-title">How it works</h2>
+      <div class="hiw-steps">
+        <div class="hiw-step">
+          <div class="hiw-step__num">1</div>
+          <h3>Upload</h3>
+          <p>Drag & drop or browse for any JPG/PNG image up to 10 MB.</p>
+        </div>
+        <div class="hiw-arrow">→</div>
+        <div class="hiw-step">
+          <div class="hiw-step__num">2</div>
+          <h3>AI Pipeline</h3>
+          <p>DnCNN denoising → ESRGAN super-resolution → CLAHE colour correction.</p>
+        </div>
+        <div class="hiw-arrow">→</div>
+        <div class="hiw-step">
+          <div class="hiw-step__num">3</div>
+          <h3>Compare</h3>
+          <p>Slide to compare original vs enhanced. Download the result.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span class="logo-text">PixelForge</span>
+      <span class="footer-sep">·</span>
+      <span>Built with FastAPI + PyTorch + OpenCV</span>
+      <span class="footer-sep">·</span>
+      <a href="http://localhost:8000/docs" target="_blank">API Docs</a>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/comparison.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
